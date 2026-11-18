@@ -76,11 +76,20 @@ The results of having this approach are in respect with the bandwidth usage with
 
 \subsection{MINERVA}
 \label{sec:rw:minerva}
-On the other hand, in MINERVA, the authors proposed a novel P2P Web search engine. Instead of having superpeers as the directory nodes, it is built on top of a Chord-Style DHT, in which each peer keeps a full local index. Maintaining the same three jobs (\textit{describe}, \textit{select}, \textit{merge}).
+On the other hand, in MINERVA\cite{bender2005minerva}, the authors proposed a novel P2P Web search engine. Instead of having superpeers as the directory nodes, the directory is built on top of a Chord-Style DHT, in which each peer keeps a full local index of their own documents. The directory doesn't index documents, indexes peers ("which peers have good content for which terms"), keeping the index small. 
 
-All queries are first processed by the query initiator locally. When the result doesn't satisfy the user enough, the query is forwarded to a small set of promising peers. The selection of these peers is based on \textit{overlap-wareness}, which answers the question "Which peers have got relevant information that I haven't got?"; instead of the typical question that \textit{data quality} poses: "Which peers have relevant data?" – thus prevent mirrored datasets (duplicated information).
+It shares the same three execution steps (\textit{describe resources}, \textit{select resources}, \textit{merge results}) as \textit{Lu \& Callan}, but the execution of each step varies. For every term in its local index:
+\begin{itemize}
+    \item \textit{Describe resources}: A peer sends a small summary (called a \textbf{Post}) to the directory responsible for that term. A post has the peer's contact information and statistics for that term (such as how many of its documents contain it and the best score among them). The DHT node responsible for this term, collects all the Posts for it into a \textbf{PeerList} — entries can be replicated for \textit{fault tolerance}. All queries are first processed locally (by the query initiator). If the user isn't satisfied, the query goes through the network. The initiator fetches \textbf{one} PeerList per query term from the DHT. From the resulting list of peers, selects a small set of \textit{promising} peers.
+    \item \textit{Select resources}: The query is directly routed to these promising peers. Each runs on its own index using a top-k algorithm (a probabilistic variant of Fagin's\todo{Adicionar referencia} threshold algorithm)
+    \item \textit{Result merging}: After the results of each peers, the initiator combines all into one list ranked by relevance.
+\end{itemize}
 
-The algorithm operates using exact lexical match, creating hotspots for popular terms and one lookup per term
+ The authors realised the web crawls gather heavily overlapping information, because many peers crawl the same popular pages. So, the selection of the promising peers is based on \textit{overlap-wareness} (extension of \textbf{CORI}\todo{cite the mf} – classic \textbf{IR} peer selection), which answers the question "Which peers have got relevant information that I haven't got?"; instead of the typical question that \textit{data quality} poses: "Which peers have relevant data?". The score is effectively \textbf{quality} $\times$ \textbf{novelty}. Transporting the problem into the scope of this dissertation, scientific datasets are mirrored across institutions, so it must have in consideration overlap-wareness.
+
+The algorithm operates using exact lexical match, creating hotspots for popular terms. 
+Moreover, one lookup per term, meaning a long query will create many lookups. Furthermore, there's no semantical notion of terms, so "kitty" never finds the PeerList for "cat" (same issue described in § \ref*{sec:rw:dht}). Finally, there's no threat model. A peer can create a post with unrealistic statistics for any term and attract any query or hide content. And peers are flat – interchangeable, there's no notion of institution, ownership or accountability.
+
 
 MINERVA keeps the directory small by indexing peers rather than documents; \textit{Li et al.} show why indexing documents across a DHT is prohibitively expensive
 
