@@ -61,26 +61,30 @@ Although OpenPubSub improves on SemanticPeer, it still leaves three aspects unat
 \label{sec:rw:federated}
 The systems discussed so far all answer the same question: "Where does the content live?". SON's paper narrows it down to category. While SP's paper narrows it down to a region of the vector space, and a DHT pins it to a single responsible node. In every case, the decision is structural – based on where a node lives, not on what it is estimated to hold. Two problems are left unanswered. The first, given fifty candidate sources, which ones are actually worth answering? And, how much is each likely to return (a valid result or not)? Second, once several independent sources have answered, each ranking its own documents against its own statistics, how do we turn that into a single list? These questions are not new. The IR community had been working on them long before P2P search existed, under the names of \textit{federated search and distributed information retrieval}, and it is to that literature that we now turn: Lu \& Callan \cite{lu2003hybrid} and MINERVA \cite{bender2005minerva}.
 
-Before diving in to it, a warning on vocabulary. The systems in this section use \textit{query routing} as "deciding which peers recieve what queries", not the hop-by-hop of Section \ref{sec:rw:dht}. We keep the IR sense of the term throughout.
+Before diving in to it, a warning on vocabulary. The systems in this section use \textit{query routing} as "deciding which peers receive what queries", not the hop-by-hop of Section \ref{sec:rw:dht}. We keep the IR sense of the term throughout.
 
 \subsection{Lu \& Callan}
 \label{sec:rw:LuCallan}
-Lu \& Callan suggest a Hybrid Peer-to-Peer network. And by "hybrid" they mean: having two types of nodes, \textit{directory nodes} and \textit{leaf nodes}, each with diferent responsabilities and covering most of the regions of the network while cooperating with eachother. 
+Lu \& Callan suggest a Hybrid Peer-to-Peer network. And by "hybrid" they mean: having two types of nodes, \textit{directory nodes} and \textit{leaf nodes}, each with different responsabalities and covering most of the regions of the network while cooperating with each other. 
 
 Directory nodes provide regional directory services construct and use the content models of neighboring nodes to determine how to route queries through the network.
 
-Leaf nodes use \textit{Content-based Retrieval} to devide which documents to retrieve for what queries. It's important to note, the resources never leave the leaf nodes, its them who process the query on their own index and return results. When a query hits a leaf node it runs a recovery algorithm with Kullback-Leibler divergence to order documents in its collection and generates a query hit message with the information about the 50 best classified documents that satisty the correspondence – the query is compared with the content of the documents not with their name.
+Leaf nodes use \textit{Content-based Retrieval} to decide which documents to retrieve for what queries. It's important to note, the resources never leave the leaf nodes, it's them who process the query on their own index and return results. When a query hits a leaf node it runs a recovery algorithm with Kullback-Leibler divergence to order documents in its collection and generates a query hit message with the information about the 50 best classified documents that satisty the correspondence – the query is compared with the content of the documents not with their name.
 
-The results of having this approach are in respect with the bandwidth usage without losing recall and scalling the precision rate. Directory nodes act as super-peers \cite{lu2003hybrid}, with no references regarding semantics.
+The results of having this approach are in respect with the bandwidth usage without losing recall and scaling the precision rate. Directory nodes act as super-peers \cite{lu2003hybrid}, with no references regarding semantics.
 
 
 \subsection{MINERVA}
 \label{sec:rw:minerva}
-\todo{Enhance the grammar}
-On the other hand, in Minerva, the authors proposed a novel P2P Web search engine built on top of \texttt{DHT-based} overlay network. Even though, we've already explored the downside of DHT-based in regards to the main question this dissertation is trying to answer, it is important to cover this crucial paper to highlight limatations of it.
+On the other hand, in MINERVA, the authors proposed a novel P2P Web search engine. Instead of having superpeers as the directory nodes, it is built on top of a Chord-Style DHT, in which each peer keeps a full local index. Maintaining the same three jobs (\textit{describe}, \textit{select}, \textit{merge}).
 
-Minerva uses Chord-Style DHT \cite{stoica2001chord} to partition the term space, such that every peer is responsible for the meta-information of a randomized subset of terms within the global directory.
-\todo[inline]{And why does it suck?}
+All queries are first processed by the query initiator locally. When the result doesn't satisfy the user enough, the query is forwarded to a small set of promising peers. The selection of these peers is based on \textit{overlap-wareness}, which answers the question "Which peers have got relevant information that I haven't got?"; instead of the typical question that \textit{data quality} poses: "Which peers have relevant data?" – thus prevent mirrored datasets (duplicated information).
+
+The algorithm operates using exact lexical match, creating hotspots for popular terms and one lookup per term
+
+MINERVA keeps the directory small by indexing peers rather than documents; \textit{Li et al.} show why indexing documents across a DHT is prohibitively expensive
+
+
 
 
 %Lu \& Callan e MINERVA, que já leste. Enquadra com a decomposição clássica do IR: descrever recursos, selecionar quais consultar, fundir resultados. O contraste entre os dois é o que dá vida à secção — mesma função, com e sem directory nodes. Skim do Callan e do survey Shokouhi \& Si só para citares a origem. Fecho: assumem cooperação e trabalham sobre estatísticas de termos, não semântica.
