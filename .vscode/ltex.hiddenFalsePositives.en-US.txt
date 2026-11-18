@@ -1,0 +1,1 @@
+{"rule":"BEEN_PART_AGREEMENT","sentence":"^\\QSecond, it is publish/subscribe, meaning standing subscriptions waiting for events to flow by.\\E$"}
