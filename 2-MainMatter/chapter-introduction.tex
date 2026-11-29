@@ -2,6 +2,7 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% chapter-introduction.tex
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% PLACEHOLDER -- bullet points only, to be written in prose by the author.
 
 \typeout{NT FILE chapter-introduction.tex}%
 
@@ -10,22 +11,52 @@
 
 \section{Context}
 \label{sec:intro:context}
-% Context and motivation for search over federated and large-scale data repositories.
-MainMatter/chapter-introduction.tex
-
+\begin{itemize}
+    \item Open Science: sharing datasets, software, results $\rightarrow$ transparency, reproducibility, collaboration \todo{cite FAIR (Wilkinson 2016, Mons 2017)}
+    \item Research depends on large, cross-domain datasets $\rightarrow$ data access = critical infrastructure
+    \item Data concentrated in few centralized, government-funded repositories
+    \item US 2025--26: datasets removed/threatened (CDC, NOAA, EPA) + community archiving efforts \todo{cite news source, remove utm parameter}
+    \item $\rightarrow$ access depends on political/funding decisions, not technical guarantees
+    \item Federated/decentralized repositories: no single point of failure, FAIR-aligned
+    \item BUT: searching them is hard $\rightarrow$ bridge to problem statement
+\end{itemize}
 
 \section{Problem Statement}
 \label{sec:intro:problem}
-% The concrete problem that current approaches do not solve.
+\begin{itemize}
+    \item DHTs: scalable, exact match only (Section~\ref{sec:rw:dht})
+    \item Flooding/gossip: flexible, prohibitive cost~\cite{li2003feasibility}
+    \item Semantic P2P (SONs, SemanticPeer): flexible, but static, cooperative, flat (Section~\ref{sec:rw:semantic-p2p})
+    \item Federated IR (Lu \& Callan, MINERVA): selection + merging, but lexical, no threat model (Section~\ref{sec:rw:federated})
+    \item Malicious nodes: index poisoning, eclipsing datasets $\rightarrow$ data exists but undiscoverable
+    \item Gap: no approach combines semantics + institutional structure + resilience
+\end{itemize}
 
 \section{Research Question}
 \label{sec:intro:question}
-% The research question(s) this dissertation will answer.
+\begin{itemize}
+    \item \todo[inline]{Author: 1 main question (measurable), covering routing + institutions + resilience}
+    \item Sub-question: routing?
+    \item Sub-question: institutional structure?
+    \item Sub-question: resilience?
+\end{itemize}
 
 \section{Expected Contributions}
 \label{sec:intro:contributions}
-% The contributions expected from the dissertation.
+\begin{itemize}
+    \item Two-level architecture: institutional groups + per-domain nodes
+    \item Semantic routing (Kademlia-style over embeddings + Vicinity)
+    \item Hybrid retrieval (BM25 + embeddings) + RRF merging
+    \item Defences using institutional structure: attestation, per-institution limit $t$, audits
+    \item Prototype on Babel
+    \item Evaluation on real metadata (Zenodo/OpenAIRE): recall, cost, churn, attacks vs baselines
+\end{itemize}
 
 \section{Document Structure}
 \label{sec:intro:structure}
-% Short overview of the remaining chapters of this report.
+\begin{itemize}
+    \item Ch.~\ref{chap:related-work}: related work
+    \item Ch.~\ref{chap:proposed-solution}: proposed solution
+    \item Ch.~\ref{chap:evaluation-plan}: evaluation plan
+    \item Ch.~\ref{chap:work-plan}: work plan
+\end{itemize}
