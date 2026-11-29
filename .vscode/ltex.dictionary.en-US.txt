@@ -1,2 +1,14 @@
 PeerList
 OpenPubSub
+neighbouring
+neighbours
+SemanticPeer
+dendrogram
+Kademlia
+unidirectionality
+organised
+organising
+SONs
+SONs can
+SOs
+decentralised

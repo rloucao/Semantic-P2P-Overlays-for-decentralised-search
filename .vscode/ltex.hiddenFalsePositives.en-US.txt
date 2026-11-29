@@ -1,1 +1,2 @@
 {"rule":"BEEN_PART_AGREEMENT","sentence":"^\\QSecond, it is publish/subscribe, meaning standing subscriptions waiting for events to flow by.\\E$"}
+{"rule":"NUMBERS_IN_WORDS","sentence":"^\\QUpon joining the system, a node receives half of another node's branch, and both exchange routing references – routing table entries consisting of \\E(?:Dummy|Ina|Jimmy-|Dummy-|Maniquí-|Maniquíes-|Atrapa-|Dummy\\+|Dummy's\\+)[0-9]+\\Qmean vector, IP address\\E(?:Dummy|Ina|Jimmy-|Dummy-|Maniquí-|Maniquíes-|Atrapa-|Dummy\\+|Dummy's\\+)[0-9]+\\Q pairs.\\E$"}

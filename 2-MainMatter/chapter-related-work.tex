@@ -94,13 +94,58 @@ In this algorithm, the directory is keyed by term and requires one lookup per te
 MINERVA keeps the directory small by indexing peers rather than documents; Li et al.\ \cite{li2003feasibility} show why indexing documents across a DHT is prohibitively expensive.
 
 
-
-
-%Lu \& Callan e MINERVA, que já leste. Enquadra com a decomposição clássica do IR: descrever recursos, selecionar quais consultar, fundir resultados. O contraste entre os dois é o que dá vida à secção — mesma função, com e sem directory nodes. Skim do Callan e do survey Shokouhi \& Si só para citares a origem. Fecho: assumem cooperação e trabalham sobre estatísticas de termos, não semântica.
-
 \section{Decentralized Indexing}
 \label{sec:rw:indexing}
-Li et al. é o centro: o custo proibitivo do índice invertido distribuído, e as otimizações que propõem. Kademlia entra aqui se não o meteste já no 2.1. Menção breve a estruturas que preservam ordem (P-Grid, Mercury, BATON) para range queries, sem desenvolver. Cuidado com sobreposição com o 2.3 — decide se o MINERVA vive numa ou noutra, não nas duas.
+A question that should be answered early on is: "Can a P2P network fully replace centralized web search engine, such as Google's?" – Li et al.\cite{li2003feasibility} dives deep into this question, even though the study is of the year 2003, it still provides a relevant cost analysis on this matter.
+
+\subsection{Assumptions}
+The authors based the following assumptions on real Google data of the same year: a total of 3 billion pages to be indexed; An inverted index of about \qty{60}{TB} (\num{6e13}); 1\,000 queries per second (Google's workload at the time); And each peer gives around \qty{1}{GB}.
+
+With theses, to fully construct the index, it is required a network of about 60\,000 peers. Moreover, looking at the sum of the bisection bandwidth of the internet backbones, in the USA (at that time), it was about \qty{100}{Gbit/s}. This leads to a per-query communication budget of \qty{10}{Mbits}, or roughly \qty{1}{MB} – which is called \textit{Optimistic} assessment. Obviously there's the \textit{Pessimistic} assessment – which assumes that a query should only send no more data than the size of the document ultimately received – resulting in a per-query communication budget of \qty{10}{KB}
+
+For the rest of the paper, it is assumed the optimistic budget of \qty{1}{MB} of communication per-query.
+
+\subsection{Index construction}
+In this paper, it was discussed two ways to split the index. 
+\paragraph{\textit{Partition by document}} In Gnutella-Style \todo{cite this}, each peer indexes its own documents, and the queries are flooded to every peer. $60\,000$ peers $ \times \qty{100}{byte}$ messages $= \qty{6}{MB}$ per query – which is $6\times$ over the budget.
+
+\paragraph{Partition by keyword} A DHT assigns each term to a peer, which stores that term's full posting list (documents it contains). Resulting in,
+a multi-term query that has to ship posting lists across the network just to intersect them. They measured the results on 81\,000 real queries over 1.7 million MIT pages, and the results were an average of \qty{300}{KB} per query – scaling to web size, results in \qty{530}{MB} per query, which is 530$\times$ over the budget.
+
+Even though, \textit{Partition by document} is around 88$\times$ cheaper, the authors focused on \textit{Partition by keyword} because decades of research, regarding intersecting posting list, can be applied to it.
+
+\subsection{Optimizations}
+The table \ref*{tab:li-optimizations} presents the optimizations and the respective gains.
+
+\begin{table}[htbp]
+  \centering
+  \label{tab:li-optimizations}
+  \begin{tabular}{lr}
+    \toprule
+    \textbf{Technique} & \textbf{Gain} \\
+    \midrule
+    Caching posting lists                                  & $1.5\times$ \\
+    Precomputing popular term pairs                        & $2\times$   \\
+    Bloom filters (multi-round intersection)               & $50\times$  \\
+    Gap compression                                        & $30\times$  \\
+    Adaptive set intersection + gap compression            & $40\times$  \\
+    Clustering + gap compression + adaptive intersection   & $75\times$  \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The key result of these optimizations were, even at the best combination ($75\times$), it still leaves an order of magnitude ($10\times$) over the budget . Moreover, it requires complex distributed renumbering and clustering of document IDs.
+
+\paragraph{Strategies to close the gap} The authors, returned results incrementally, ranked top-k and stop-early. This saves about $50\times$. And, replicated the whole index once per ISP – 10 ISPs would give a $10\times$ bigger budget.
+
+\subsection{Why is this important to acknowledge?}
+Li et al is at the center of it al: the forbidden cost of the distributed inverted index and its optimizations – presents in real numbers the structural bandwidth problem. Justifying why in MINERVA the peers were indexed instead of the documents.
+
+In this dissertation, we are going to build the system based on \textit{Partition by document} — each domain node keeps its full local index. This way, we avoid the problem Li et al. just described, not shipping posting list, and we replace flooding with \textit{semantic routing} to a small promising set of nodes (\textit{W} \todo{Rever esta letra}).
+The replicated index over ISPs works the same way as our Level 1 \todo{mention section}, although for different purposes. In our Level 1, we proposed this architectural design to sustain failures and attestation rather to expand the bandwidth budget.
+
+Even though the statistics presented are 23 years old, and obviously the bandwidth figures have changed (expectedly increased) – the structural argument still stands: posting-list intersection grows with the corpus (whole collection of documents being searched), and a query sent to the promising set of nodes doesn't.
+
 
 \section{Adversarial Resilience}
 \label{sec:rw:adversarial}
