@@ -143,7 +143,7 @@ The key result of these optimizations were, even at the best combination ($75\ti
 Li et al. is at the center of it all: the forbidden cost of the distributed inverted index and its optimizations – presents in real numbers the structural bandwidth problem. Justifying why in MINERVA the peers were indexed instead of the documents.
 
 In this dissertation, we are going to build the system based on \textit{Partition by document} — each domain node keeps its full local index. This way, we avoid the problem Li et al. just described, not shipping posting list, and we replace flooding with \textit{semantic routing} to a small promising set of nodes (\textit{W} \todo{Rever esta letra}).
-The replicated index over ISPs resembles our Level 1 \todo{mention section}, although for different purposes. In our Level 1, we proposed this architectural design to sustain failures and attestation rather to expand the bandwidth budget.
+The replicated index over ISPs resembles our institutional layer (Section~\ref{sec:ps:institutional}), although for different purposes. In our institutional layer, we proposed this architectural design to sustain failures and attestation rather to expand the bandwidth budget.
 
 Even though the statistics presented are 23 years old, and obviously the bandwidth figures have changed (expectedly increased) – the structural argument still stands: posting-list intersection grows with the corpus (whole collection of documents being searched), and a query sent to the promising set of nodes doesn't.
 

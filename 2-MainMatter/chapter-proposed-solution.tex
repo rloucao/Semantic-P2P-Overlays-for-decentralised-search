@@ -11,6 +11,15 @@
 
 % Overview, architecture and main components of the proposed solution.
 
+\begin{itemize}
+    \item \textbf{Two layers} (descriptive names, no numbers):
+    \begin{itemize}
+        \item \textbf{Institutional layer}: inside each institution -- group of domain nodes (Overnesia-style virtual super-peer): replication, attestation, failover
+        \item \textbf{Semantic layer}: across institutions -- domain nodes publish summaries; queries routed between institutions (Cyclon + Vicinity + Kademlia)
+        \item Every domain node belongs to both layers at once
+    \end{itemize}
+\end{itemize}
+
 \section{System Model and Assumptions}
 \label{sec:ps:assumptions}
 
@@ -59,8 +68,8 @@
     \end{itemize}
 \end{itemize}
 
-\section{Level 1: Institutional Groups}
-\label{sec:ps:level1}
+\section{Institutional Layer (inside each institution)}
+\label{sec:ps:institutional}
 
 \begin{itemize}
     \item \textbf{Partial replication, replication factor $r$}
@@ -110,5 +119,42 @@
         \item \textbf{Tightness}: $r_j$ not inflated (a huge radius trivially covers everything and attracts far queries)
         \item \textbf{Bloom filter}: deterministic $\rightarrow$ recomputed and compared exactly
         \item Pro: no need for identical code/seeds on every node; verifies what matters (summary describes the data truthfully)
+    \end{itemize}
+\end{itemize}
+
+\section{Semantic Layer (across institutions)}
+\label{sec:ps:semantic}
+
+\begin{itemize}
+    \item \textbf{Embedding model: model-agnostic design}
+    \begin{itemize}
+        \item Model = \textbf{federation-wide parameter} (model M, version V), like a protocol version
+        \item All nodes must use the same model: vectors from different models are not comparable
+        \item Attestation needs the same model version (tolerance $\varepsilon$ absorbs floating point, not a different model)
+        \item Evaluation: \textbf{one default model} for all main experiments (e.g.\ \texttt{all-MiniLM-L6-v2}, 384 dims, fast)
+        \item Side experiment: MiniLM vs SPECTER2 (scientific, 768 dims) on \textbf{recall only}
+        \item Note: SPECTER2 trained on papers, not dataset metadata $\rightarrow$ interesting either way
+    \end{itemize}
+
+    \item \textbf{Taxonomy of domains: OECD Fields of Science (FOS)}
+    \begin{itemize}
+        \item Defines what domains A--F are $\rightarrow$ which node inside an institution holds which datasets
+        \item Federation-wide parameter (like the model); FOS sub-fields ($\sim$42); OpenAIRE data comes pre-labelled
+        \item \textbf{Key difference from SONs}: taxonomy is \emph{not} a routing mechanism -- only (1) partitions data inside an institution, (2) gives the first-hop hint
+        \item Routing compares vectors (query vs centroids), never labels
+        \item ``D'' need not mean the same content everywhere: summaries describe what each node \emph{actually} holds
+        \item Misclassified dataset still pulls its node's centroid towards its topic (own centroid with $m$ centroids) $\rightarrow$ still found
+        \item Wrong/inconsistent labels degrade \textbf{efficiency}, not \textbf{recall}
+        \item Evaluation: mislabel 10--30\% of datasets $\rightarrow$ show recall barely changes (direct win over SONs)
+    \end{itemize}
+
+    \item \textbf{Bloom filters in the summary: two filters}
+    \begin{itemize}
+        \item Bloom filter: compact set membership -- ``definitely not'' / ``probably yes''
+        \item \textbf{Keyword filter} (metadata keywords, subject terms): lexical counterpart of the centroid; helps BM25 side of hybrid retrieval; boosts candidate score ($\mathit{BF\_hit}$)
+        \item \textbf{ID filter} (DOIs / content hashes): \textbf{overlap awareness} and \textbf{mirror detection} (MINERVA) $\rightarrow$ avoid spending top-$W$ slots on nodes holding the same datasets
+        \item Keywords cannot detect mirrors (different datasets share keywords); only IDs identify \emph{the same} dataset
+        \item Size: $\sim$12\,KB per filter (10k items, 1\% false positives) $\rightarrow$ $\sim$24\,KB per summary; published occasionally, not per query
+        \item Both deterministic $\rightarrow$ attesters recompute and compare exactly
     \end{itemize}
 \end{itemize}
