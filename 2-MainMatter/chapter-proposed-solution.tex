@@ -268,3 +268,37 @@
     \item Combination in RRF weight: \textbf{product} $\mathit{rep}_{\mathit{node}} \times \mathit{rep}_{\mathit{inst}}$ (see Query Flow)
     \item \textbf{Timeouts do not lower reputation} (revised): honest nodes on flaky networks / under churn would be crushed by the fast drop; silent nodes handled by redundant routing ($\alpha$) instead
 \end{itemize}
+
+% ---- Evaluation decisions (move to chapter-evaluation-plan.tex when writing) ----
+\section{Evaluation Decisions (temporary, move to Evaluation Plan)}
+\label{sec:ps:evaldecisions}
+
+\begin{itemize}
+    \item \textbf{Queries: LLM-generated}
+    \begin{itemize}
+        \item LLM gets a dataset description $\rightarrow$ writes the query a researcher would type
+        \item Risk: queries copy the dataset's own wording $\rightarrow$ too easy (lexical overlap) $\rightarrow$ instruct LLM to paraphrase, avoid title words
+        \item Validate a small sample by hand (are they realistic?)
+        \item Generate enough for a \textbf{tuning} set and a separate \textbf{test} set (e.g.\ $\sim$1\,000 total)
+    \end{itemize}
+    \item \textbf{Ground truth: centralized oracle}
+    \begin{itemize}
+        \item Same hybrid ranker (BM25 + embeddings + RRF) over \emph{all} data in one place; its top-$k$ = ``right answers''
+        \item Measures \textbf{relative recall}: how close the decentralized system gets to a centralized one
+        \item Limit: says nothing about absolute relevance (no human judgments) $\rightarrow$ state it explicitly
+    \end{itemize}
+    \item \textbf{Data: Zenodo} (CERN-run), enriched via OpenAIRE Graph (FOS labels + ROR affiliations; Zenodo affiliations are free text)
+    \begin{itemize}
+        \item Institutions = \textbf{real affiliations}; keep top-$N$ institutions by number of datasets
+        \item No affiliation $\rightarrow$ dropped; several affiliations $\rightarrow$ first one
+        \item Number of records: deferred (start $\sim$10k for the proof of concept)
+    \end{itemize}
+    \item \textbf{Baselines}
+    \begin{itemize}
+        \item Reference: \textbf{centralized oracle} (ground truth, best possible recall)
+        \item \textbf{SemanticPeer-like}: semantic routing, no institutions, no security $\rightarrow$ value of institutional layer + defences, esp.\ under attack (own system with features off; call it ``-like'', not a re-implementation)
+        \item \textbf{SONs-like}: routing by taxonomy category $\rightarrow$ shows the mislabelling advantage
+        \item \textbf{Ablations}: one feature off at a time (attestation, Vicinity, Bloom filters, RRF weighting, \ldots) $\rightarrow$ what each component contributes
+        \item Not chosen: MINERVA-like (high cost); flooding / random walk \todo{consider flooding as a cheap cost reference: ``how much traffic does routing save?''}
+    \end{itemize}
+\end{itemize}
