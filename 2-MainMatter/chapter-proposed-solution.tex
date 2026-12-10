@@ -2,11 +2,113 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% chapter-proposed-solution.tex
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% PLACEHOLDER -- bullet points, to be rewritten in prose by the author.
 
 \typeout{NT FILE chapter-proposed-solution.tex}%
 
 \chapter{Proposed Solution}
 \label{chap:proposed-solution}
-MainMatter/chapter-proposed-solution.tex
 
 % Overview, architecture and main components of the proposed solution.
+
+\section{System Model and Assumptions}
+\label{sec:ps:assumptions}
+
+\begin{itemize}
+    \item \textbf{A1 -- Institutions are honest at admission}
+    \begin{itemize}
+        \item Admission = trust anchor of the system
+        \item A compromised institution is \emph{out of scope} (state it explicitly)
+    \end{itemize}
+
+    \item \textbf{A2 -- Individual nodes may be Byzantine}
+    \begin{itemize}
+        \item Byzantine = arbitrary behaviour: lie, drop messages, refuse to answer
+        \item Malicious nodes can \textbf{collude}, also \textbf{across institutions}
+        \item Limit $t$ stops colluders from \emph{one} institution; cross-institution collusion $\rightarrow$ redundant routing ($\alpha$ paths) + attestation
+    \end{itemize}
+
+    \item \textbf{A3 -- Dataset versions are immutable and self-certifying}
+    \begin{itemize}
+        \item Cardboard: ``os datasets são incorrumpíveis'' $\rightarrow$ a property, not an assumption
+        \item Each version: persistent identifier (DOI) + content hash $\rightarrow$ tampering is \emph{detectable}
+        \item ``Self-certifying read-only data'' (Urdaneta et al.\ \S5.12)
+        \item Content attacks out of scope $\rightarrow$ threat model targets \textbf{discoverability}
+    \end{itemize}
+
+    \item \textbf{A4 -- Institutional certificates (identity)}
+    \begin{itemize}
+        \item Certificate binds a \textbf{stable key} to its institution; each institution acts as its own CA
+        \item Sybil defence (Douceur: identities need an issuing authority); no single global CA
+        \item Certificates establish \textbf{identity, not correctness}: a certified node can still be Byzantine
+        \item Gives: limit on number of identities (keeps $f$ small) + \textbf{accountability} (traceable, revocable)
+        \item Semantic \textbf{position} (centroid) is NOT in the certificate $\rightarrow$ it drifts $\rightarrow$ certified by attestation
+    \end{itemize}
+
+    \item \textbf{A5 -- Attestation: no self-attestation}
+    \begin{itemize}
+        \item Two signatures: \textbf{authorship} (publisher, prevents forgery) vs \textbf{attestation} (the other $n-1$ members)
+        \item Each attester recomputes the summary from its \emph{own replica} and signs independently (``petition, not hearsay'')
+        \item Publisher's signature never counts as attestation (``nobody vouches for themselves'')
+        \item Accept with $q = f$ attestations; safe and live if $n \geq 2f + 1$ (fewer than half Byzantine)
+        \item $q$ = \textbf{quorum}: min.\ attestations to accept a summary; $f$ = max.\ Byzantine tolerated per group (design parameter)
+        \item Why $q = f$: block a lie $\rightarrow$ malicious publisher has only $f-1$ colluders $\rightarrow$ $q \geq f$; accept the truth $\rightarrow$ $n-1-f$ honest attesters $\rightarrow$ $q \leq n-1-f$
+        \item Example: $n=5$, $f=2$, $q=2$
+        \item Open: consistent replicas despite Byzantine members $\rightarrow$ BFT replication $\rightarrow$ $n \geq 3f + 1$
+        \item Requires deterministic summaries (k-means with fixed seed + same model version, or tolerance-based check)
+    \end{itemize}
+\end{itemize}
+
+\section{Level 1: Institutional Groups}
+\label{sec:ps:level1}
+
+\begin{itemize}
+    \item \textbf{Partial replication, replication factor $r$}
+    \begin{itemize}
+        \item Each node's index is replicated on $r$ other members of its group; full replication = special case $r = n-1$
+        \item Reason: \textbf{scalability} (large institutions: e.g.\ 20 nodes $\times$ 100k datasets $\rightarrow$ $\sim$10\,GB per node with full replication)
+        \item Index = metadata + embeddings + BM25 index ($\sim$5\,KB/dataset), \emph{not} the datasets (A3)
+        \item Updates are append-only (immutable versions) $\rightarrow$ small, infrequent
+        \item Storage per node $\approx r \times$ index size
+    \end{itemize}
+
+    \item \textbf{Attestation per replica set}
+    \begin{itemize}
+        \item Only D's $r$ replicas can attest D's summary
+        \item Safe and live if $r \geq 2f_r + 1$ ($f_r$ = Byzantine among D's replicas)
+        \item $n \geq r + 1$ is the only hard constraint $\rightarrow$ $n$ grows, $r$ stays constant (scalability)
+    \end{itemize}
+
+    \item \textbf{Probabilistic model} (chosen: more realistic)
+    \begin{itemize}
+        \item Fraction $\varphi$ of the group is Byzantine; replicas placed pseudo-randomly
+        \item P(majority of D's replicas Byzantine) = binomial tail (same reasoning as Dinger \& Hartenstein)
+        \item E.g.\ $\varphi = 0.1$: $r=5 \rightarrow 0.9\%$, $r=9 \rightarrow 0.09\%$; $\varphi = 0.2$: $r=9 \rightarrow 2\%$, $r=15 \rightarrow 0.4\%$
+        \item Requires: placement \textbf{not influenceable} by nodes
+        \item Evaluation: plot $r$ vs failure probability for several $\varphi$; storage/bandwidth vs attestation strength
+    \end{itemize}
+
+    \item \textbf{Replica placement: per-node hash}
+    \begin{itemize}
+        \item D's replicas = the $r$ members with smallest $\mathit{hash}(D \,\|\, \mathit{member})$
+        \item Each node gets an \textbf{independent} pseudo-random replica set (colluders near one target are not near all)
+        \item Rejected: hash ring (position from self-generated key $\rightarrow$ grinding); institution-assigned replicas (centralization at runtime)
+        \item Grinding risk: self-generated keys could be ground until the node lands in a target's replica set
+        \item Anti-grinding: \textbf{institution salt}, a random value assigned once at certification and \textbf{inside the signed certificate}, so the node can't change it and anyone can verify it
+        \item Hash becomes $\mathit{hash}(D.\mathit{salt} \,\|\, \mathit{member}.\mathit{salt})$
+        \item Justified by A1 (institutions honest) + A4 (institution already certifies); acts once at join, so no runtime centralization
+        \item Rejected: group commit-reveal seed (last revealer can bias it; more protocol work)
+        \item Cost: membership changes reshuffle replica sets $\rightarrow$ index transfers
+    \end{itemize}
+    \item \textbf{Attestation by tolerance check} (not exact recomputation)
+    \begin{itemize}
+        \item Problem: k-means is non-deterministic $\rightarrow$ honest attesters would compute different centroids
+        \item Instead: check the claimed summary is \textbf{consistent} with the replica, with tolerance $\varepsilon$ (floating point)
+        \item \textbf{Count}: total number of datasets matches exactly
+        \item \textbf{Coverage}: every vector lies within $r_j(1+\varepsilon)$ of some claimed centroid $c_j$
+        \item \textbf{Support}: each centroid really has $\approx$ count$_j$ vectors in its ball (no fake centroids in empty regions to attract queries)
+        \item \textbf{Tightness}: $r_j$ not inflated (a huge radius trivially covers everything and attracts far queries)
+        \item \textbf{Bloom filter}: deterministic $\rightarrow$ recomputed and compared exactly
+        \item Pro: no need for identical code/seeds on every node; verifies what matters (summary describes the data truthfully)
+    \end{itemize}
+\end{itemize}
