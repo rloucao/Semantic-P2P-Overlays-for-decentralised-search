@@ -158,3 +158,113 @@
         \item Both deterministic $\rightarrow$ attesters recompute and compare exactly
     \end{itemize}
 \end{itemize}
+
+\subsection{Routing}
+\label{sec:ps:routing}
+
+\begin{itemize}
+    \item \textbf{Node IDs via LSH (SimHash), standard Kademlia on top}
+    \begin{itemize}
+        \item SimHash: $b$ random hyperplanes; bit = which side of each plane $\rightarrow$ similar vectors share most bits
+        \item P(bit differs) = angle / 180\textdegree{} $\rightarrow$ Hamming distance estimates cosine similarity
+        \item Node ID = SimHash(\textbf{largest centroid}, i.e.\ the one with most datasets)
+        \item Reuse Kademlia unchanged: XOR, $k$-buckets, $\alpha$ parallel lookups
+        \item Known cost: XOR weighs high-order bits more than Hamming does $\rightarrow$ locality only approximate $\rightarrow$ \textbf{measure recall}
+        \item Reason: time -- not enough to implement both LSH and distance bands
+        \item Distance-band buckets (true cosine, Symphony-like) $\rightarrow$ \textbf{future work}
+        \item Drift: largest centroid changes as data is added $\rightarrow$ re-join only above threshold $\varepsilon$, re-attest
+        \item Secondary centroids: not in the ID, but in the summary $\rightarrow$ \todo{check: are nodes with a strong secondary topic reachable for queries on it?}
+    \end{itemize}
+
+    \item \textbf{Vicinity vs Kademlia: clean separation of roles}
+    \begin{itemize}
+        \item Vicinity (gossip): each node keeps a view of its most similar peers; swaps views periodically, keeps the closest; proximity = cosine similarity of summaries
+        \item Cyclon underneath: random peers $\rightarrow$ Vicinity escapes local clusters; avoids semantically isolated nodes
+        \item \textbf{Kademlia = far} only: closest $k$-bucket removed
+        \item \textbf{Vicinity = near} only: the single source of semantic neighbours
+        \item Overlap problem solved: no duplicate maintenance of the same neighbours
+        \item Consequence: lookup has two phases -- (1) Kademlia jumps to the right region; (2) greedy steps through Vicinity views to the closest nodes
+        \item \textbf{Hand-off point: distance threshold} -- switch to Vicinity when the best candidate is within the removed bucket's distance range (territory Kademlia no longer covers)
+        \item No extra parameter: follows from bucket definition; approximate, since XOR over LSH IDs only approximates cosine
+        \item Risk: new node with unconverged Vicinity view $\rightarrow$ weak near links at first (Cyclon fills in)
+    \end{itemize}
+
+    \item \textbf{Stop criterion: bound + budget cap}
+    \begin{itemize}
+        \item \textbf{Bound}: stop when no unvisited candidate could beat the current $W$-th best (best possible score estimated from centroid + radius)
+        \item \textbf{Budget cap}: max hops / time as a safety net
+        \item Why the cap: very large networks, and \textbf{Byzantine nodes} feeding endless ``promising'' candidates (lookup never ends = DoS)
+        \item Bound relies on accurate summaries $\rightarrow$ attestation makes it trustworthy
+        \item Cap value: evaluation parameter
+    \end{itemize}
+
+    \item \textbf{Parameters $k$, $\alpha$, $W$, $t$: tuned by sweeps}
+    \begin{itemize}
+        \item $k$: contacts per bucket; $\alpha$: parallel requests per step; $W$: nodes executing the query (recall vs cost); $t$: max nodes per institution in a neighbourhood / top-$W$ (anti-eclipse)
+        \item Start from defaults (e.g.\ Kademlia $k=20$, $\alpha=3$), sweep one at a time, others fixed
+        \item Pick best values, then report main results with them
+        \item \textbf{Avoid overfitting}: tune on a \emph{tuning} query set, report on a separate \emph{test} query set
+        \item Security parameters ($\alpha$, $t$): tune also \textbf{under attack}, not only for recall without attackers
+    \end{itemize}
+\end{itemize}
+
+\subsection{Query Flow}
+\label{sec:ps:queryflow}
+
+\begin{itemize}
+    \item \textbf{Result merging: weighted RRF}
+    \begin{itemize}
+        \item Plain RRF: $\sum_i 1/(k + \mathit{rank}_i(d))$ -- ranks only, no global statistics (avoids BM25/IDF and cosine scale problems)
+        \item Problem: every list's 1st place counts the same, even from weak or Byzantine nodes
+        \item Weighted: $\sum_i w_i/(k + \mathit{rank}_i(d))$ with $w_i = \mathit{relevance}_i \times \mathit{rep}_{\mathit{node}} \times \mathit{rep}_{\mathit{inst}}$ (replaces $\mathit{reputation}^{\gamma}$)
+        \item Relevance: more relevant nodes get more say (relevance part of the selection score only, no reputation inside it)
+        \item Node reputation: nodes caught misbehaving lose influence; institution reputation: institutions share responsibility for their nodes
+        \item Examples (newcomer node at 0.5): institution 0.9 $\rightarrow$ 0.45; neutral institution 0.5 $\rightarrow$ 0.25; bad institution 0.4 $\rightarrow$ 0.2
+        \item Trade-off, \textbf{safety over recall}: product only pulls down, never lifts up $\rightarrow$ measurable recall cost for newcomers and nodes of badly behaved institutions
+        \item Sleepers: real defence = asymmetric reputation update (fast drop on detection)
+        \item Reputation definition $\rightarrow$ see Security
+    \end{itemize}
+\end{itemize}
+
+\section{Threat Model}
+\label{sec:ps:threats}
+
+\begin{itemize}
+    \item \textbf{Attacker}: fraction $\varphi$ of each institution's nodes; Byzantine; colluding, also across institutions (A2)
+    \item \textbf{Out of scope}: compromised institution (A1); dataset content tampering (A3, hashes detect it); \textbf{query privacy} (thesis is about discoverability, not confidentiality)
+    \item \textbf{In scope -- denial of service}
+    \begin{itemize}
+        \item \textbf{Both} protocol-level and network-level
+        \item Protocol-level (already covered): budget cap on lookups; redundant routing ($\alpha$); audits for refusals
+        \item Network-level by \textbf{participants}: rate limits / quotas per certified key and per institution (certificates make this possible)
+        \item Volumetric floods from \textbf{outsiders} (non-participants, botnets): infrastructure problem (firewalls, ISP) $\rightarrow$ \todo{state the limit explicitly}
+    \end{itemize}
+    \item \textbf{In scope -- poisoned content} (Liang et al.\ index poisoning, adapted)
+    \begin{itemize}
+        \item Node publishes \emph{real but junk} datasets crafted to match popular queries
+        \item Summary is truthful $\rightarrow$ \textbf{attestation passes} $\rightarrow$ needs another signal
+        \item Detection signals: \textbf{near-duplicate density} + \textbf{user feedback} $\rightarrow$ feed reputation
+        \item Near-duplicate density: many near-identical datasets clustered around popular topics = spam pattern
+        \item Careful: legitimate \textbf{dataset series} (e.g.\ daily sensor files) look near-duplicate $\rightarrow$ \todo{distinguish series from spam (same DOI concept/version family? same project?)}
+        \item User feedback is itself attackable: Byzantine users flag honest results $\rightarrow$ \todo{only certified users' feedback counts? weight by user reputation?}
+    \end{itemize}
+    \item \textbf{In scope -- adaptive / sleeper attackers}
+    \begin{itemize}
+        \item Behave well to build reputation, then attack
+        \item Defence: asymmetric reputation update (drop fast on detection, recover slowly)
+    \end{itemize}
+\end{itemize}
+
+\subsection{Reputation}
+\label{sec:ps:reputation}
+
+\begin{itemize}
+    \item \textbf{Local}: each node keeps its own opinion of others, from its own interactions (no global/EigenTrust -- out of scope)
+    \item \textbf{Lowered by}: failed audits (hid data); attestation failures (false summary); near-duplicate spam pattern; negative user feedback
+    \item \textbf{Asymmetric update}: drop fast on detection, recover slowly (multiplicative decrease, additive increase) $\rightarrow$ defence against sleepers
+    \item \textbf{Newcomers start at 0.5} (neutral; revised from 0.3); in a neutral institution (0.5) $\rightarrow$ 0.25 influence in RRF $\rightarrow$ measure recall cost for new nodes
+    \item \textbf{Per node and per institution}: institution reputation = average of its nodes' reputations (computed locally by each observer)
+    \item Reflects both \textbf{behaviour} and \textbf{content}
+    \item Combination in RRF weight: \textbf{product} $\mathit{rep}_{\mathit{node}} \times \mathit{rep}_{\mathit{inst}}$ (see Query Flow)
+    \item \textbf{Timeouts do not lower reputation} (revised): honest nodes on flaky networks / under churn would be crushed by the fast drop; silent nodes handled by redundant routing ($\alpha$) instead
+\end{itemize}
