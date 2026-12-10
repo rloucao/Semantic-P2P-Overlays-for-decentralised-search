@@ -12,6 +12,11 @@
 % Overview, architecture and main components of the proposed solution.
 
 \begin{itemize}
+    \item \textbf{Core contribution (one sentence)}: An institution-aware semantic overlay for federated scientific repositories, which uses the institutional structure of the federation as a trust anchor to make semantic P2P search resilient to malicious participants.
+    \item \textbf{Granularity}: $x$ nodes per domain per institution ($x$ odd) $\rightarrow$ load sharing + failover when serving queries; all $x$ hold the domain's index (built from the repository)
+    \item Replicas for \textbf{attestation} are \emph{not} the $x$ same-domain nodes: they are $r$ nodes chosen by salted hash across the \emph{whole} institution (keeps placement random $\rightarrow$ binomial model holds)
+    \item Scale comes from \textbf{many institutions} (e.g.\ 42 domains $\times$ 5\,000 institutions $\approx$ 210k distinct summaries $\approx$ 5\,GB) $\rightarrow$ caching all summaries impractical $\rightarrow$ routing overlay justified
+    \item \textbf{What a node holds}: (1) identity: key pair + institution certificate (with salt); (2) its domain index (metadata, DOI + hash, embeddings, BM25 index); (3) replicas of $r$ other nodes' indexes; (4) its own summary (centroids, radii, counts, 2 Bloom filters, authorship + attestation signatures); (5) routing state: Cyclon view, Vicinity view (+ neighbours' summaries), Kademlia far buckets; (6) local reputation table (nodes + institutions) \todo{turn into a figure}
     \item \textbf{Two layers} (descriptive names, no numbers):
     \begin{itemize}
         \item \textbf{Institutional layer}: inside each institution -- group of domain nodes (Overnesia-style virtual super-peer): replication, attestation, failover
@@ -77,6 +82,8 @@
         \item Each node's index is replicated on $r$ other members of its group; full replication = special case $r = n-1$
         \item Reason: \textbf{scalability} (large institutions: e.g.\ 20 nodes $\times$ 100k datasets $\rightarrow$ $\sim$10\,GB per node with full replication)
         \item Index = metadata + embeddings + BM25 index ($\sim$5\,KB/dataset), \emph{not} the datasets (A3)
+        \item \textbf{Indexes built from the authoritative source}: D and each replica build D's index \emph{independently} from the institutional repository / DOI registry, never from D
+        \item $\rightarrow$ attestation compares independent builds (meaningful); hiding data detectable; provenance for free (only registered datasets get indexed)
         \item Updates are append-only (immutable versions) $\rightarrow$ small, infrequent
         \item Storage per node $\approx r \times$ index size
     \end{itemize}
